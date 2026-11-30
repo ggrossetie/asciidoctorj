@@ -1,0 +1,240 @@
+= Prepare for AsciidoctorJ 4.0
+:navtitle: Prepare for 4.0
+:url-snapshots: https://central.sonatype.com/repository/maven-snapshots/
+
+AsciidoctorJ 4.0 is the next major version.
+It adds a second implementation of the API, written in Java, next to the implementation that runs Asciidoctor (Ruby) on JRuby, and it introduces breaking changes.
+
+AsciidoctorJ 3.1 prepares this upgrade: what is removed or renamed in 4.0 is deprecated in 3.1, and the replacement is already available.
+So you can update your code now, while staying on a stable release, and then upgrade to 4.0 with fewer changes.
+
+== Find the deprecated usages
+
+Upgrade to AsciidoctorJ {release-version}, then compile your project with the deprecation warnings of the Java compiler enabled, for example with Gradle:
+
+[,groovy]
+----
+tasks.withType(JavaCompile).configureEach {
+  options.compilerArgs << '-Xlint:deprecation'
+}
+----
+
+or with Maven:
+
+[,xml]
+----
+<plugin>
+  <groupId>org.apache.maven.plugins</groupId>
+  <artifactId>maven-compiler-plugin</artifactId>
+  <configuration>
+    <showDeprecation>true</showDeprecation>
+  </configuration>
+</plugin>
+----
+
+The following sections describe how to replace each deprecated usage.
+
+== What you can change now
+
+=== Renamed methods of `Asciidoctor`
+
+The following methods of `org.asciidoctor.Asciidoctor` have a new name that follows the Java naming conventions.
+The old names are deprecated and are removed in 4.0.
+
+[cols="1,1"]
+|===
+|Deprecated |Replacement
+
+|`javaExtensionRegistry()`
+|`getExtensionRegistry()`
+
+|`javaConverterRegistry()`
+|`getConverterRegistry()`
+
+|`syntaxHighlighterRegistry()`
+|`getSyntaxHighlighterRegistry()`
+
+|`asciidoctorVersion()`
+|`getVersion()`
+
+|`shutdown()`
+|`close()`
+|===
+
+[,java]
+----
+asciidoctor.getExtensionRegistry().block(YellBlockProcessor.class);
+asciidoctor.getConverterRegistry().register(TextConverter.class);
+asciidoctor.getSyntaxHighlighterRegistry().register(MySyntaxHighlighter.class, "mysyntaxhighlighter");
+----
+
+`getVersion()` returns the version of AsciidoctorJ, whereas `asciidoctorVersion()` returns the version of Asciidoctor (Ruby).
+If you need the version of Asciidoctor (Ruby), see <<ruby-specific-methods>>.
+
+Instead of `shutdown()`, call `close()` or use a try-with-resources statement, since `Asciidoctor` implements `java.lang.AutoCloseable`:
+
+[,java]
+----
+try (Asciidoctor asciidoctor = Asciidoctor.Factory.create()) {
+    asciidoctor.convert("Hello World", Options.builder().build());
+}
+----
+
+[#ruby-specific-methods]
+=== Ruby specific methods of `Asciidoctor`
+
+Loading a Ruby library (gem), registering a Ruby extension and getting the version of Asciidoctor (Ruby) require a Ruby runtime, so these methods only make sense with the JRuby implementation.
+In 4.0, they are removed from `org.asciidoctor.Asciidoctor` and only declared by `org.asciidoctor.jruby.AsciidoctorJRuby`.
+
+[cols="1,1"]
+|===
+|Deprecated |Replacement
+
+|`Asciidoctor#requireLibrary(String...)`
+|`AsciidoctorJRuby#requireLibrary(String...)`
+
+|`Asciidoctor#requireLibraries(Collection)`
+|`AsciidoctorJRuby#requireLibraries(Collection)`
+
+|`Asciidoctor#rubyExtensionRegistry()`
+|`AsciidoctorJRuby#rubyExtensionRegistry()`
+
+|`Asciidoctor#asciidoctorVersion()`
+|`AsciidoctorJRuby#asciidoctorVersion()`
+|===
+
+Unwrap the instance to call them:
+
+[,java]
+----
+AsciidoctorJRuby asciidoctorJRuby = asciidoctor.unwrap(AsciidoctorJRuby.class);
+asciidoctorJRuby.requireLibrary("asciidoctor-diagram");
+asciidoctorJRuby.rubyExtensionRegistry()
+    .loadClass(getClass().getResourceAsStream("/YellRubyBlock.rb"))
+    .block("yell", "YellRubyBlock");
+String rubyVersion = asciidoctorJRuby.asciidoctorVersion();
+----
+
+If you create the instance with `AsciidoctorJRuby.Factory.create()`, there's nothing to unwrap.
+
+=== Moved types
+
+The following types are moved to another package in 4.0.
+The new type is available in 3.1 and the former one is deprecated, so you only have to update the import.
+
+[cols="1,1"]
+|===
+|Deprecated |Replacement
+
+|`org.asciidoctor.ast.ContentModel`
+|`org.asciidoctor.extension.ContentModel`
+
+|`org.asciidoctor.extension.RubyExtensionRegistry`
+|`org.asciidoctor.jruby.extension.RubyExtensionRegistry`
+|===
+
+=== Service provider interfaces
+
+The interfaces used to register extensions, converters and syntax highlighters automatically are now part of the API, so that they don't depend on the JRuby implementation.
+The interfaces of the `org.asciidoctor.jruby` packages are deprecated.
+
+[cols="1,1"]
+|===
+|Deprecated |Replacement
+
+|`org.asciidoctor.jruby.extension.spi.ExtensionRegistry`
+|`org.asciidoctor.extension.spi.ExtensionRegistry`
+
+|`org.asciidoctor.jruby.converter.spi.ConverterRegistry`
+|`org.asciidoctor.converter.spi.ConverterRegistry`
+
+|`org.asciidoctor.jruby.syntaxhighlighter.spi.SyntaxHighlighterRegistry`
+|`org.asciidoctor.syntaxhighlighter.spi.SyntaxHighlighterRegistry`
+|===
+
+To migrate, update the import and rename the file in `META-INF/services` after the new interface, e.g. `META-INF/services/org.asciidoctor.extension.spi.ExtensionRegistry`.
+See xref:extensions:register-extensions-automatically.adoc[], xref:ROOT:write-converter.adoc[] and xref:syntax-highlighting:automatic-loading.adoc[].
+
+=== `AsciidoctorException`
+
+If your application catches `org.asciidoctor.jruby.internal.AsciidoctorCoreException` when a conversion fails, catch its superclass `org.asciidoctor.AsciidoctorException` instead, which is part of the API.
+
+== What changes when you upgrade to 4.0
+
+The following changes can't be prepared with AsciidoctorJ 3.1.
+
+Java 21::
+AsciidoctorJ 4.0 upgrades to JRuby 10 and requires Java 21.
+AsciidoctorJ 3.1 requires Java 11.
+
+Renamed artifacts::
+The artifacts of the JRuby implementation are renamed, so that the name tells which implementation is used.
+`org.asciidoctor:asciidoctorj` and `org.asciidoctor:asciidoctorj-cli` are not published anymore.
++
+[cols="1,1"]
+|===
+|3.x |4.0
+
+|`org.asciidoctor:asciidoctorj`
+|`org.asciidoctor:asciidoctorj-jruby`
+
+|`org.asciidoctor:asciidoctorj-cli`
+|`org.asciidoctor:asciidoctorj-jruby-cli`
+
+|`org.asciidoctor:asciidoctorj:<version>:bin@zip` (distribution)
+|`org.asciidoctor:asciidoctorj-jruby:<version>:bin@zip`
+|===
++
+`org.asciidoctor:asciidoctorj-api` is not renamed.
+
+Arquillian extension::
+`org.asciidoctor:asciidoctorj-arquillian-extension` is removed and not published anymore.
+
+== Try AsciidoctorJ 4.0
+
+A snapshot of AsciidoctorJ 4.0 is published to the {url-snapshots}[Maven Central snapshot repository] while it's in development.
+A snapshot changes without notice, so don't use it in production.
+
+Add the repository and use the version `4.0.0-SNAPSHOT` of `org.asciidoctor:asciidoctorj-jruby`, for example with Gradle:
+
+[,groovy,subs=attributes+]
+----
+repositories {
+  mavenCentral()
+  maven {
+    url '{url-snapshots}'
+  }
+}
+
+dependencies {
+  implementation 'org.asciidoctor:asciidoctorj-jruby:4.0.0-SNAPSHOT'
+}
+----
+
+or with Maven:
+
+[,xml,subs=attributes+]
+----
+<repositories>
+  <repository>
+    <id>snapshots</id>
+    <snapshots>
+      <enabled>true</enabled>
+    </snapshots>
+    <releases>
+      <enabled>false</enabled>
+    </releases>
+    <url>{url-snapshots}</url>
+  </repository>
+</repositories>
+
+<dependency>
+  <groupId>org.asciidoctor</groupId>
+  <artifactId>asciidoctorj-jruby</artifactId>
+  <version>4.0.0-SNAPSHOT</version>
+</dependency>
+----
+
+To try the Java implementation, which runs without JRuby, use `org.asciidoctor:asciidoctorj-java` instead.
+
+If something doesn't work, or if a change makes the upgrade harder than it should be, please report it in the {url-repo}/issues[issue tracker].

@@ -5,11 +5,12 @@ You can find recent build results, including the build status of pull requests, 
 
 == Release and publish the artifacts
 
-Releases are made by the https://github.com/asciidoctor/asciidoctorj/actions/workflows/release.yaml[Release] workflow, which is started by hand from the `main` branch with the following inputs:
+Releases are made by the https://github.com/asciidoctor/asciidoctorj/actions/workflows/release.yaml[Release] workflow, which is started by hand from the `v3.1.x` branch with the following inputs:
 
-`releaseVersion`:: the version to release, e.g. `3.0.2`.
-`nextVersion`:: the next development version, e.g. `3.0.3-SNAPSHOT`.
-Defaults to the next patch version (or, for a pre-release such as `4.0.0-alpha.1`, to `4.0.0-SNAPSHOT`).
+`releaseVersion`:: the version to release, e.g. `3.1.0`.
+Only the 3.1.x versions are released from this branch.
+`nextVersion`:: the next development version, e.g. `3.1.1-SNAPSHOT`.
+Defaults to the next patch version.
 
 Before starting it, make sure that the `== Unreleased` section of `CHANGELOG.adoc` describes all the changes of the release, grouped in category sections such as `=== Improvements` or `=== Bug Fixes`.
 
@@ -21,7 +22,7 @@ The workflow:
 . commits `Release v<releaseVersion>` and tags it `v<releaseVersion>`
 . builds the release with `./gradlew clean build`
 . sets the next development version in `gradle.properties` and commits `Prepare next development iteration <nextVersion>`
-. pushes the commits and the tag to `main`
+. pushes the commits and the tag to `v3.1.x`
 . publishes the artifacts to Maven Central with `./gradlew publishToSonatype closeAndReleaseSonatypeStagingRepository`
 . creates the GitHub release, using the section of `CHANGELOG.adoc` converted to Markdown by bestikk-changelog as release notes
 . waits until the distribution is available on Maven Central and publishes it to SDKMAN with `./gradlew asciidoctorj-distribution:sdkMajorRelease` (`sdkMinorRelease` for a pre-release, so that it is not made the default version)
@@ -56,13 +57,13 @@ sonatypePassword=...
 
 Then run the same steps as the workflow:
 
-. Update the version in gradle.properties to a release version, i.e. from `3.0.2-SNAPSHOT` to `3.0.2`, and the versions in `docs/antora.yml`.
-Roll the `== Unreleased` section of `CHANGELOG.adoc` into `== 3.0.2 (<date>)`, then commit and tag:
+. Update the version in gradle.properties to a release version, i.e. from `3.1.0-SNAPSHOT` to `3.1.0`, and the versions in `docs/antora.yml`.
+Roll the `== Unreleased` section of `CHANGELOG.adoc` into `== 3.1.0 (<date>)`, then commit and tag:
 +
 ----
-# npx @bestikk/changelog release 3.0.2 --release-heading "{version} ({date})"
-# git commit -am "Release v3.0.2"
-# git tag v3.0.2
+# npx @bestikk/changelog release 3.1.0 --release-heading "{version} ({date})"
+# git commit -am "Release v3.1.0"
+# git tag v3.1.0
 ----
 . Build the release with
 +
@@ -74,15 +75,15 @@ Roll the `== Unreleased` section of `CHANGELOG.adoc` into `== 3.0.2 (<date>)`, t
 ----
 # ./gradlew publishToSonatype closeAndReleaseSonatypeStagingRepository
 ----
-. Create the GitHub release, using the output of `npx @bestikk/changelog notes 3.0.2 --release-heading "\{version} (\{date})"` as release notes.
+. Create the GitHub release, using the output of `npx @bestikk/changelog notes 3.1.0 --release-heading "\{version} (\{date})"` as release notes.
 . Once the distribution is available on Maven Central, publish the new version to sdkman with
 +
 ----
 # ./gradlew asciidoctorj-distribution:sdkMajorRelease
 ----
-. Upgrade the version to the next version by changing the version property in gradle.properties to `version=3.0.3-SNAPSHOT`, commit and push the commits and the tag:
+. Upgrade the version to the next version by changing the version property in gradle.properties to `version=3.1.1-SNAPSHOT`, commit and push the commits and the tag:
 +
 ----
-# git commit -am "Prepare next development iteration 3.0.3-SNAPSHOT"
-# git push origin main v3.0.2
+# git commit -am "Prepare next development iteration 3.1.1-SNAPSHOT"
+# git push origin v3.1.x v3.1.0
 ----

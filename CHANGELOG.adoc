@@ -13,6 +13,11 @@ For a detailed view of what has changed, refer to the {url-repo}/commits/main[co
 
 == Unreleased
 
+=== Documentation
+
+* Add the guide "Prepare for AsciidoctorJ 4.0", which describes how to replace the usages deprecated in 3.1 before upgrading
+* Use the methods `getExtensionRegistry()`, `getConverterRegistry()` and `getSyntaxHighlighterRegistry()` in the examples
+
 === Improvements
 
 * Add `ExtensionGroup#blockMacro(String, BlockMacroProcessor)` and `ExtensionGroup#inlineMacro(String, InlineMacroProcessor)`, like `JavaExtensionRegistry`
