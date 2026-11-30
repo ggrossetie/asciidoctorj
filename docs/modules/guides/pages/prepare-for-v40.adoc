@@ -117,21 +117,15 @@ String rubyVersion = asciidoctorJRuby.asciidoctorVersion();
 
 If you create the instance with `AsciidoctorJRuby.Factory.create()`, there's nothing to unwrap.
 
-=== Moved types
+=== `RubyExtensionRegistry`
 
-The following types are moved to another package in 4.0.
-The new type is available in 3.1 and the former one is deprecated, so you only have to update the import.
+The `RubyExtensionRegistry` interface is moved from the API (`org.asciidoctor.extension`) to the JRuby implementation (`org.asciidoctor.jruby.extension`) in 4.0.
+The new interface is available in 3.1 and the former one is deprecated, so you only have to update the import:
 
-[cols="1,1"]
-|===
-|Deprecated |Replacement
-
-|`org.asciidoctor.ast.ContentModel`
-|`org.asciidoctor.extension.ContentModel`
-
-|`org.asciidoctor.extension.RubyExtensionRegistry`
-|`org.asciidoctor.jruby.extension.RubyExtensionRegistry`
-|===
+[,java]
+----
+import org.asciidoctor.jruby.extension.RubyExtensionRegistry;
+----
 
 === Service provider interfaces
 
@@ -186,6 +180,13 @@ The artifacts of the JRuby implementation are renamed, so that the name tells wh
 |===
 +
 `org.asciidoctor:asciidoctorj-api` is not renamed.
+
+`@ContentModel` annotation::
+The `@ContentModel` annotation is moved from the `org.asciidoctor.ast` package to the `org.asciidoctor.extension` package, like the other annotations of the processors (`@Name`, `@Contexts`, `@Format`, etc.).
+When you upgrade, replace `import org.asciidoctor.ast.ContentModel;` by `import org.asciidoctor.extension.ContentModel;`.
+If the processor imports the packages on demand (`import org.asciidoctor.extension.*;`), there's nothing to change.
++
+The annotation can't be available in both packages in 3.1, since a processor that imports both packages on demand would not compile anymore (the reference to `ContentModel` would be ambiguous).
 
 Arquillian extension::
 `org.asciidoctor:asciidoctorj-arquillian-extension` is removed and not published anymore.
