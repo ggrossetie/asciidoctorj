@@ -17,6 +17,7 @@ For a detailed view of what has changed, refer to the {url-repo}/commits/main[co
 
 * Add the guide "Prepare for AsciidoctorJ 4.0", which describes how to replace the usages deprecated in 3.1 before upgrading
 * Use the methods `getExtensionRegistry()`, `getConverterRegistry()` and `getSyntaxHighlighterRegistry()` in the examples
+* Fix the repository of the snapshot versions, which are published to the Maven Central snapshot repository
 
 === Improvements
 

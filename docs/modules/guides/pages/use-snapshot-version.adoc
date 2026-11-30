@@ -1,9 +1,18 @@
 = Using a Snapshot Version
+:url-snapshots: https://central.sonatype.com/repository/maven-snapshots/
 
-Snapshot versions will be published to https://oss.jfrog.org.
-To use a snapshot version of the the AsciidoctorJ library add this repository to your project:
+Snapshot versions are published to the Maven Central snapshot repository, {url-snapshots}.
 
-[source,xml]
+The snapshot that is currently published is the one of the next major version, `4.0.0-SNAPSHOT`.
+In AsciidoctorJ 4.0, the artifact `org.asciidoctor:asciidoctorj` is renamed to `org.asciidoctor:asciidoctorj-jruby`, so use that name with the snapshot version.
+No snapshot of AsciidoctorJ 3.1 is published.
+See xref:prepare-for-v40.adoc[] before trying it.
+
+WARNING: A snapshot changes without notice, so don't use it in production.
+
+To use a snapshot version of the AsciidoctorJ library add this repository to your project:
+
+[source,xml,subs=attributes+]
 ----
 <repositories>
     <repository>
@@ -14,21 +23,29 @@ To use a snapshot version of the the AsciidoctorJ library add this repository to
         <releases>
             <enabled>false</enabled>
         </releases>
-        <url>https://oss.sonatype.org/content/repositories/snapshots/</url>
+        <url>{url-snapshots}</url>
     </repository>
 </repositories>
+
+<dependency>
+    <groupId>org.asciidoctor</groupId>
+    <artifactId>asciidoctorj-jruby</artifactId>
+    <version>4.0.0-SNAPSHOT</version>
+</dependency>
 ----
 
 If you build your project using {url-gradle}[Gradle] add the repository like this to your build:
 
-[source,groovy]
+[source,groovy,subs=attributes+]
 ----
 repositories {
+    mavenCentral()
     maven {
-        url 'https://oss.sonatype.org/content/repositories/snapshots/'
+        url '{url-snapshots}'
     }
 }
+
+dependencies {
+    implementation 'org.asciidoctor:asciidoctorj-jruby:4.0.0-SNAPSHOT'
+}
 ----
-
-
-You can also download a snapshot version of the distribution from here: https://oss.sonatype.org/service/local/repositories/snapshots/content/org/asciidoctor/asciidoctorj/2.4.3-SNAPSHOT/.
